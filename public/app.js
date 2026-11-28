@@ -68,7 +68,9 @@ try {
 
 function loadSessions() {
   try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const currentStored = localStorage.getItem(STORAGE_KEY);
+    const legacyStored = currentStored ? null : localStorage.getItem("space-conversations-v2");
+    const raw = JSON.parse(currentStored || legacyStored || "[]");
     if (!Array.isArray(raw)) return;
     sessions = raw
       .filter((item) => item && typeof item.id === "string" && Array.isArray(item.messages))
@@ -99,6 +101,11 @@ function loadSessions() {
       .filter((item) => item.messages.length > 0)
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .slice(0, MAX_SESSIONS);
+
+    if (legacyStored && !currentStored) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+      localStorage.removeItem("space-conversations-v2");
+    }
   } catch {
     sessions = [];
     toast("Não foi possível recuperar o histórico salvo neste navegador.");
