@@ -660,7 +660,7 @@ async function send(text) {
     session.messages.forEach((message) => {
       if (message.id !== messageId && message.attachment) volatileFiles.delete(message.id);
     });
-    volatileFiles.set(messageId, { mimeType: attachmentMeta.mimeType, data: filePayload });
+    volatileFiles.set(messageId, { name: attachmentMeta.name, mimeType: attachmentMeta.mimeType, data: filePayload });
   }
 
   if (session.title === "Nova conversa") {
@@ -688,9 +688,12 @@ async function send(text) {
   try {
     const apiMessages = session.messages.slice(-30).map((message) => {
       const payload = volatileFiles.get(message.id);
+      const missingAttachmentNote = message.attachment && !payload
+        ? "\\n[O anexo " + message.attachment.name + " não está disponível nesta sessão. Solicite que o usuário o envie novamente se precisar analisá-lo.]"
+        : "";
       return {
         role: message.role,
-        text: message.text,
+        text: message.text + missingAttachmentNote,
         ...(payload ? { attachment: payload } : {})
       };
     });
