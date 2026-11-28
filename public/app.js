@@ -25,6 +25,7 @@ const MIME_BY_EXTENSION = {
 };
 
 const ALLOWED_MIME_TYPES = new Set(Object.values(MIME_BY_EXTENSION));
+const MIME_ALIASES = { "audio/x-wav": "audio/wav", "audio/mp3": "audio/mpeg" };
 
 function uid() {
   return window.crypto?.randomUUID?.() ||
@@ -392,6 +393,8 @@ function addMessage(text, who, extraClass = "", options = {}) {
   name.className = "message-name";
   name.textContent = who === "user" ? "Você" : "Space · Gemini 4 Hydrogen";
 
+  body.append(name);
+
   if (options.attachment) {
     body.append(createFileCard(options.attachment));
     if (!volatileFiles.has(options.messageId)) {
@@ -411,7 +414,7 @@ function addMessage(text, who, extraClass = "", options = {}) {
     bubble.textContent = text;
   }
 
-  body.append(name, bubble);
+  body.append(bubble);
 
   if (who === "assistant" && !extraClass.includes("error")) {
     const actions = document.createElement("div");
@@ -481,7 +484,8 @@ function clearPendingFile() {
 }
 
 function inferMimeType(file) {
-  if (file.type && ALLOWED_MIME_TYPES.has(file.type)) return file.type;
+  const detected = MIME_ALIASES[file.type] || file.type;
+  if (detected && ALLOWED_MIME_TYPES.has(detected)) return detected;
   const extension = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
   return MIME_BY_EXTENSION[extension] || "";
 }
@@ -643,6 +647,10 @@ async function send(text) {
   };
   session.messages.push(userMessage);
   if (filePayload && attachmentMeta) {
+    // Keep only the most recently attached source available for follow-up questions.
+    session.messages.forEach((message) => {
+      if (message.id !== messageId && message.attachment) volatileFiles.delete(message.id);
+    });
     volatileFiles.set(messageId, { mimeType: attachmentMeta.mimeType, data: filePayload });
   }
 
@@ -830,7 +838,10 @@ $("#prompt").addEventListener("paste", (event) => {
   );
   if (item) {
     const file = item.getAsFile();
-    if (file) setFileSelection(file);
+    if (file) {
+      event.preventDefault();
+      setFileSelection(file);
+    }
   }
 });
 
