@@ -1,40 +1,47 @@
 # ChatGPT Space
 
-Chatbot Material Design 3 com Gemini 4 Hydrogen e backend Node.js.
+Chatbot Material Design 3 em escala monocromática (preto e cinza), com Gemini 4 Hydrogen e backend Node.js.
 
-O projeto oferece dois modos de execução:
+## Recursos
 
-1. **Netlify:** frontend estático em `public/` e API executada como Netlify Functions (Node.js).
-2. **Servidor Node.js próprio:** aplicação Express completa em `server.js`, adequada a Render, Railway ou VPS.
+- Tema escuro monocromático por padrão, com opção de tema claro em escala de cinza.
+- Ícones SVG locais reutilizáveis, favicon e ícone para tela inicial.
+- Histórico de até 20 conversas salvo no navegador.
+- Renderização segura de Markdown, cópia de respostas e blocos de código.
+- Exportação da conversa em Markdown.
+- Anexos multimodais: imagens, PDFs, áudios e vídeos.
+- A API Gemini é chamada exclusivamente pelo backend; a chave não é enviada ao navegador.
 
-## Tecnologias
+## Formatos multimodais
 
-- Node.js 20+
-- Express para execução em servidor próprio
-- Netlify Functions para deploy no Netlify
-- HTML, CSS e JavaScript nativo
-- Gemini API `generateContent`
-- Histórico de conversas salvo no navegador
-- Renderização segura de Markdown, cópia de respostas e exportação em `.md`
+| Categoria | Formatos aceitos |
+|---|---|
+| Imagens | JPEG, PNG, WebP, GIF |
+| Documentos | PDF |
+| Áudio | WAV, MP3, AAC, OGG, FLAC, AIFF |
+| Vídeo | MP4, MPEG, MOV, WebM, AVI, 3GPP |
+
+- Limite: **um arquivo por mensagem**, até **4 MB**.
+- O frontend converte o arquivo para Base64 e o backend valida o MIME type, o conteúdo e o tamanho antes de enviar ao Gemini em `inlineData`.
+- Arquivos não são gravados no histórico local como Base64. O nome e o tipo ficam no histórico; após recarregar a página, será necessário anexar o arquivo novamente para fazer novas perguntas sobre seu conteúdo.
+- Quando se anexa um novo arquivo à mesma conversa, o aplicativo mantém disponível apenas o anexo mais recente para perguntas de acompanhamento.
 
 ## Deploy no Netlify
 
-O arquivo `netlify.toml` configura a pasta `public` como diretório publicado e registra as funções Node.
+O `netlify.toml` publica `public/` e configura as funções Node em `netlify/functions/`.
 
 1. Abra as configurações do site no Netlify.
 2. Em **Environment variables**, adicione:
    - `GEMINI_API_KEY`: sua chave privada do Google AI Studio.
    - `GEMINI_MODEL`: opcional; padrão `gemini-4-hydrogen`.
 3. Salve as variáveis.
-4. Execute **Trigger deploy → Deploy site** para gerar um novo deploy.
-
-Não altere o diretório publicado para a raiz do repositório. A configuração correta é `public`, já declarada em `netlify.toml`.
+4. Execute **Trigger deploy → Deploy site**.
 
 Rotas:
 - `GET /api/health` → Netlify Function `health`.
 - `POST /api/chat` → Netlify Function `chat`.
 
-Se o site estava mostrando 404, o novo deploy deve passar a servir `public/index.html`. Depois, verifique se a variável `GEMINI_API_KEY` está configurada para o contexto de deploy correto.
+A função limita o corpo da solicitação a 5,8 MB, valida até 30 mensagens e até 4 MB totais de dados multimodais.
 
 ## Executar como servidor Node.js / Express
 
@@ -52,19 +59,7 @@ GEMINI_MODEL=gemini-4-hydrogen
 PORT=3000
 ```
 
-Inicie em desenvolvimento:
-
-```bash
-npm run dev
-```
-
-Ou em produção:
-
-```bash
-npm start
-```
-
-Abra http://localhost:3000.
+Inicie em desenvolvimento com `npm run dev` ou em produção com `npm start`. Abra http://localhost:3000.
 
 ## Variáveis de ambiente
 
@@ -82,23 +77,39 @@ Nunca coloque a chave Gemini no código frontend. O arquivo `.env` está excluí
 
 ### `GET /api/health`
 
-Informa se o backend está ativo, modelo e presença da configuração da API. Nunca retorna a chave secreta.
+Informa se o backend está ativo, qual modelo está configurado e se a chave existe. Nunca retorna a chave secreta.
 
 ### `POST /api/chat`
+
+Exemplo de mensagem simples:
 
 ```json
 {
   "messages": [
-    { "role": "user", "text": "Olá!" },
-    { "role": "model", "text": "Olá! Como posso ajudar?" },
-    { "role": "user", "text": "Explique uma API." }
+    { "role": "user", "text": "Olá!" }
   ]
 }
 ```
 
-O backend valida o histórico, limita tamanho e quantidade de mensagens e trata os erros mais comuns da Gemini API.
+Exemplo de mensagem com imagem ou outro arquivo inline:
 
-O histórico do chat é salvo localmente no navegador atual (não é sincronizado entre dispositivos). As respostas aceitam títulos, listas, citações, links HTTP/HTTPS e blocos de código com ação de cópia. O botão de exportação baixa a conversa atual em Markdown.
+```json
+{
+  "messages": [
+    {
+      "role": "user",
+      "text": "Descreva este arquivo.",
+      "attachment": {
+        "mimeType": "image/jpeg",
+        "name": "foto.jpg",
+        "data": "BASE64_SEM_PREFIXO_DATA_URL"
+      }
+    }
+  ]
+}
+```
+
+O backend transforma esse anexo em uma parte `inlineData` na chamada `generateContent` do Gemini.
 
 ## Estrutura
 
@@ -109,9 +120,13 @@ chatgpt-space/
 │       ├── chat.js
 │       └── health.js
 ├── public/
+│   ├── assets/
+│   │   ├── app-icon.svg
+│   │   └── icons.svg
+│   ├── app.js
+│   ├── favicon.svg
 │   ├── index.html
-│   ├── styles.css
-│   └── app.js
+│   └── styles.css
 ├── .env.example
 ├── .gitignore
 ├── netlify.toml
