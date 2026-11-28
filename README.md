@@ -1,35 +1,57 @@
 # ChatGPT Space
 
-Chatbot Material Design 3 com backend serverless para o **Gemini 4 Hydrogen**.
+Chatbot com interface Material Design 3 e backend Node.js/Express integrado ao **Gemini 4 Hydrogen**.
 
 ## Stack
-- Frontend: HTML, CSS e JavaScript puro.
-- Backend: Netlify Function (Node.js).
-- Modelo: `gemini-4-hydrogen`.
-- API: Gemini API `generateContent`.
-- A chave é lida exclusivamente no backend pela variável `GEMINI_API_KEY`.
 
-## Configuração no Netlify
-1. Importe este repositório como um site no Netlify.
-2. Abra **Site configuration → Environment variables**.
-3. Adicione `GEMINI_API_KEY` com sua chave criada no Google AI Studio.
-4. Opcionalmente, adicione `GEMINI_MODEL=gemini-4-hydrogen`. O backend já usa esse modelo por padrão.
-5. Faça um novo deploy.
+- **Runtime:** Node.js 20 ou superior.
+- **Servidor:** Express.
+- **Frontend:** HTML semântico, CSS e JavaScript nativo em `public/`.
+- **IA:** Gemini API `generateContent`.
+- **Segurança:** Helmet, limite de requisições, validação do histórico e chave mantida no servidor.
 
-Nunca coloque a chave no HTML, no JavaScript do navegador ou em arquivos versionados.
+## Executar localmente
 
-## Desenvolvimento local
-Instale a Netlify CLI e execute:
+1. Instale Node.js 20 ou superior.
+2. Clone o repositório e entre na pasta.
+3. Instale as dependências:
 
 ```bash
-npm install -g netlify-cli
-netlify dev
+npm install
 ```
 
-Defina `GEMINI_API_KEY` no ambiente local antes de iniciar o servidor. Não envie arquivos com chaves ao Git.
+4. Copie `.env.example` para `.env` e preencha `GEMINI_API_KEY` com sua chave do Google AI Studio.
+5. Inicie o servidor:
 
-## Endpoint
-`POST /api/chat`
+```bash
+npm run dev
+```
+
+Abra http://localhost:3000.
+
+Para executar em produção, use `npm start`.
+
+## Variáveis de ambiente
+
+| Variável | Obrigatória | Padrão | Descrição |
+|---|---|---|---|
+| `GEMINI_API_KEY` | Sim para IA | — | Chave privada do Gemini |
+| `GEMINI_MODEL` | Não | `gemini-4-hydrogen` | ID do modelo |
+| `PORT` | Não | `3000` | Porta HTTP |
+| `NODE_ENV` | Não | — | Ambiente de execução |
+| `TRUST_PROXY` | Não | `0` | Defina `1` somente atrás de proxy confiável |
+
+**Nunca** coloque a chave Gemini em arquivos públicos ou no JavaScript do navegador. O arquivo `.env` já está excluído do Git.
+
+## Endpoints
+
+### `GET /api/health`
+
+Retorna o estado do servidor, modelo configurado e se a chave está presente. Não retorna a chave.
+
+### `POST /api/chat`
+
+Exemplo de corpo:
 
 ```json
 {
@@ -41,7 +63,25 @@ Defina `GEMINI_API_KEY` no ambiente local antes de iniciar o servidor. Não envi
 }
 ```
 
-A função valida o histórico, aplica instruções de sistema, limita tamanho e quantidade de mensagens e trata erros de autenticação, quota e timeout.
+O endpoint valida até 30 mensagens, limita os textos e o histórico agregado, aplica limite de 25 requisições por IP a cada 10 minutos e define timeout de 60 segundos para a chamada ao Gemini.
 
-## Escopo atual
-O chat por texto está conectado. O botão de anexos ainda não envia arquivos ao modelo; imagem, vídeo, áudio e PDF ficam para uma próxima etapa com validação de tipo e limites de upload.
+## Estrutura
+
+```text
+chatgpt-space/
+├── public/
+│   ├── index.html
+│   ├── styles.css
+│   └── app.js
+├── .env.example
+├── .gitignore
+├── package.json
+├── server.js
+└── README.md
+```
+
+## Deploy
+
+Publique em um host que execute aplicações Node.js (por exemplo, Render, Railway ou um VPS). Configure `GEMINI_API_KEY` e, opcionalmente, `GEMINI_MODEL` nas variáveis de ambiente do serviço, use `npm install` no build e `npm start` no comando de inicialização.
+
+O projeto deixou de depender de Netlify Functions. O frontend e a API são servidos pela mesma aplicação Node.js.
