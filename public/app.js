@@ -321,6 +321,8 @@ function updateHeader() {
   $("#chatHeading").textContent = session?.title || "Nova conversa";
   $("#clearBtn").disabled = !session;
   $("#clearBtn").style.opacity = session ? "1" : ".45";
+  $("#exportBtn").disabled = !session?.messages?.length;
+  $("#exportBtn").style.opacity = session?.messages?.length ? "1" : ".45";
 }
 
 function addMessage(text, who, extraClass = "", options = {}) {
@@ -367,6 +369,8 @@ function addMessage(text, who, extraClass = "", options = {}) {
     retry.className = "retry-button";
     retry.textContent = "Tentar novamente";
     retry.addEventListener("click", () => {
+      const previous = row.previousElementSibling;
+      if (previous?.classList.contains("user")) previous.remove();
       row.remove();
       send(options.retryText);
     });
@@ -452,6 +456,45 @@ function deleteSession(id) {
     updateHeader();
   }
   toast("Conversa excluída.");
+}
+
+
+function exportCurrentChat() {
+  const session = getActiveSession();
+  if (!session?.messages?.length) {
+    toast("Não há mensagens para exportar.");
+    return;
+  }
+
+  const markdown = [
+    "# " + session.title,
+    "",
+    ...session.messages.flatMap((message) => [
+      message.role === "user" ? "## Você" : "## Space",
+      "",
+      message.text,
+      ""
+    ])
+  ].join("\n");
+
+  const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  const filename = session.title
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 48) || "conversa";
+
+  anchor.href = url;
+  anchor.download = "space-" + filename + ".md";
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast("Conversa exportada em Markdown.");
 }
 
 function clearCurrentChat() {
@@ -584,6 +627,7 @@ $("#aboutBtn").addEventListener("click", () =>
 );
 $("#newChat").addEventListener("click", startNewChat);
 $("#clearBtn").addEventListener("click", clearCurrentChat);
+$("#exportBtn").addEventListener("click", exportCurrentChat);
 
 $("#chatForm").addEventListener("submit", (event) => {
   event.preventDefault();
