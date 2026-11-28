@@ -530,6 +530,18 @@ function renderSession(session) {
   scrollToLatest("auto", true);
 }
 
+function setSidebarOpen(isOpen) {
+  const sidebar = $("#sidebar");
+  const appShell = $("#app");
+  const menuButton = $("#menuBtn");
+
+  sidebar.classList.toggle("open", isOpen);
+  appShell.classList.toggle("menu-open", isOpen);
+  menuButton.setAttribute("aria-expanded", String(isOpen));
+  menuButton.setAttribute("aria-label", isOpen ? "Fechar menu" : "Abrir menu");
+  menuButton.replaceChildren(icon(isOpen ? "x" : "menu"));
+}
+
 function startNewChat() {
   if (busy) {
     toast("Aguarde a resposta atual antes de iniciar outra conversa.");
@@ -543,7 +555,7 @@ function startNewChat() {
   clearPendingFile();
   updateHeader();
   renderHistory();
-  $("#sidebar").classList.remove("open");
+  setSidebarOpen(false);
   scrollToLatest("auto", true);
   promptBox.focus();
 }
@@ -557,7 +569,7 @@ function openSession(id) {
   const session = getActiveSession();
   if (!session) return;
   renderSession(session);
-  $("#sidebar").classList.remove("open");
+  setSidebarOpen(false);
 }
 
 function deleteSession(id) {
@@ -825,7 +837,16 @@ messagesEl.addEventListener("click", (event) => {
 
 $("#themeTop").addEventListener("click", setTheme);
 $("#themeSide").addEventListener("click", setTheme);
-$("#menuBtn").addEventListener("click", () => $("#sidebar").classList.toggle("open"));
+$("#menuBtn").addEventListener("click", () =>
+  setSidebarOpen(!$("#sidebar").classList.contains("open"))
+);
+$("#sidebarScrim").addEventListener("click", () => setSidebarOpen(false));
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && $("#sidebar").classList.contains("open")) {
+    setSidebarOpen(false);
+    $("#menuBtn").focus();
+  }
+});
 $("#aboutBtn").addEventListener("click", () =>
   toast("Histórico local • Gemini 4 Hydrogen • arquivos multimodais")
 );
