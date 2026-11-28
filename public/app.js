@@ -231,15 +231,13 @@ function renderInline(source) {
   let text = escapeHTML(source);
   const codeTokens = [];
   text = text.replace(/\x60([^\x60]+)\x60/g, (_match, code) => {
-    const token = "§§CODE" + codeTokens.length + "§§";
+    const token = "\u0000CODE" + codeTokens.length + "\u0000";
     codeTokens.push('<code class="inline-code">' + code + "</code>");
     return token;
   });
   text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_match, label, href) => {
     const safe = safeHref(href);
-    return safe
-      ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">' + label + "</a>"
-      : label;
+    return safe ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">' + label + "</a>" : label;
   });
   text = text
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
@@ -247,7 +245,89 @@ function renderInline(source) {
     .replace(/\*(.+?)\*/g, "<em>$1</em>")
     .replace(/_(.+?)_/g, "<em>$1</em>")
     .replace(/~~(.+?)~~/g, "<del>$1</del>");
-  return text.replace(/§§CODE(\d+)§§/g, (_match, index) => codeTokens[Number(index)] || "");
+  return text.replace(/\u0000CODE(\d+)\u0000/g, (_match, index) => codeTokens[Number(index)] || "");
+}
+
+function highlightCode(source, language) {
+  const lang = String(language || "").toLowerCase();
+  const keywords = new Set([
+    "const","let","var","function","return","if","else","for","while","do","switch","case","break",
+    "continue","try","catch","finally","throw","new","class","extends","this","super","import","export",
+    "from","as","async","await","yield","typeof","instanceof","in","of","delete","void","static",
+    "public","private","protected","interface","type","enum","implements","package","default",
+    "def","lambda","pass","and","or","not","is","None","True","False","self","elif","except",
+    "with","raise","assert","global","nonlocal","int","float","double","char","bool","string","long",
+    "short","unsigned","signed","struct","typedef","sizeof","include","define","using","namespace",
+    "std","auto","nullptr","NULL","SELECT","FROM","WHERE","JOIN","LEFT","RIGHT","INNER","OUTER","ON",
+    "INSERT","INTO","VALUES","UPDATE","SET","DELETE","CREATE","TABLE","INDEX","PRIMARY","KEY",
+    "FOREIGN","REFERENCES","ORDER","BY","GROUP","HAVING","LIMIT","OFFSET","DISTINCT","AND","OR","NOT",
+    "TRUE","FALSE"
+  ]);
+  const tokenPattern = /\/\*[\s\S]*?\*\/|\/\/[^\n]*|#[^\n]*|<!--[\s\S]*?-->|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\x60(?:\\.|[^\x60\\])*\x60|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][\w$]*\b|[{}()[\].,;:+*/%=!<>?&|~-]/g;
+  let output = "";
+  let cursor = 0;
+  for (const match of source.matchAll(tokenPattern)) {
+    const token = match[0];
+    output += escapeHTML(source.slice(cursor, match.index));
+    let tokenClass = "punctuation";
+    if (/^(?:\/\/|\/\*|#|<!--)/.test(token)) tokenClass = "comment";
+    else if (/^["'\x60]/.test(token)) tokenClass = "string";
+    else if (/^\d/.test(token)) tokenClass = "number";
+    else if (keywords.has(token) || (lang === "sql" && keywords.has(token.toUpperCase()))) tokenClass = "keyword";
+    else if (/^[A-Z_][A-Z0-9_]*$/.test(token)) tokenClass = "constant";
+    else if (/^[A-Za-z_$]/.test(token)) tokenClass = "identifier";
+    output += '<span class="token ' + tokenClass + '">' + escapeHTML(token) + "</span>";
+    cursor = match.index + token.length;
+  }
+  return output + escapeHTML(source.slice(cursor));
+}
+
+function parseMarkdownTableRow(line) {
+  let value = line.trim();
+  if (value.startsWith("|")) value = value.slice(1);
+  if (value.endsWith("|") && !value.endsWith("\\|")) value = value.slice(0, -1);
+  const cells = [];
+  let cell = "";
+  for (let index = 0; index < value.length; index += 1) {
+    const char = value[index];
+    if (char === "\\" && value[index + 1] === "|") {
+      cell += "|";
+      index += 1;
+    } else if (char === "|") {
+      cells.push(cell.trim());
+      cell = "";
+    } else {
+      cell += char;
+    }
+  }
+  cells.push(cell.trim());
+  return cells;
+}
+
+function isMarkdownTableDivider(line) {
+  if (!line || !line.includes("|")) return false;
+  return parseMarkdownTableRow(line).every(cell => /^:?-{3,}:?$/.test(cell));
+}
+
+function renderMarkdownTable(headerLine, dividerLine, bodyLines) {
+  const headers = parseMarkdownTableRow(headerLine);
+  const dividers = parseMarkdownTableRow(dividerLine);
+  const alignments = headers.map((_cell, index) => {
+    const divider = dividers[index] || "---";
+    if (divider.startsWith(":") && divider.endsWith(":")) return "center";
+    if (divider.endsWith(":")) return "right";
+    return "left";
+  });
+  const renderCells = (cells, tag) => headers.map((_header, index) => {
+    const align = alignments[index];
+    const scope = tag === "th" ? ' scope="col"' : "";
+    return "<" + tag + scope + ' class="align-' + align + '">' +
+      renderInline(cells[index] || "") + "</" + tag + ">";
+  }).join("");
+  return '<div class="markdown-table-wrap"><table class="markdown-table"><thead><tr>' +
+    renderCells(headers, "th") + "</tr></thead><tbody>" +
+    bodyLines.map(line => "<tr>" + renderCells(parseMarkdownTableRow(line), "td") + "</tr>").join("") +
+    "</tbody></table></div>";
 }
 
 function renderMarkdown(source) {
@@ -255,10 +335,14 @@ function renderMarkdown(source) {
   const output = [];
   let paragraph = [];
   let listType = null;
+  let listStart = 1;
   let listItems = [];
+  let quoteLines = [];
   let inCode = false;
   let codeLanguage = "";
   let codeLines = [];
+  let fenceCharacter = "";
+  let fenceLength = 0;
 
   const flushParagraph = () => {
     if (paragraph.length) {
@@ -268,82 +352,130 @@ function renderMarkdown(source) {
   };
   const flushList = () => {
     if (!listType) return;
-    output.push("<" + listType + ">" +
-      listItems.map((item) => "<li>" + renderInline(item) + "</li>").join("") +
-      "</" + listType + ">");
+    const start = listType === "ol" && listStart !== 1 ? ' start="' + listStart + '"' : "";
+    const items = listItems.map(item => {
+      if (item.task !== null) {
+        const checked = item.task ? " checked" : "";
+        const label = item.task ? "Concluída" : "Pendente";
+        return '<li class="task-list-item"><input type="checkbox" disabled' + checked +
+          ' aria-label="Tarefa ' + label + '">' + renderInline(item.text) + "</li>";
+      }
+      return "<li>" + renderInline(item.text) + "</li>";
+    }).join("");
+    const taskClass = listItems.some(item => item.task !== null) ? ' class="task-list"' : "";
+    output.push("<" + listType + taskClass + start + ">" + items + "</" + listType + ">");
     listType = null;
+    listStart = 1;
     listItems = [];
   };
+  const flushQuote = () => {
+    if (!quoteLines.length) return;
+    output.push("<blockquote><p>" + quoteLines.map(renderInline).join("<br>") + "</p></blockquote>");
+    quoteLines = [];
+  };
   const flushCode = () => {
+    const safeLanguage = escapeHTML(codeLanguage || "código");
+    const highlightedLines = codeLines.map(line =>
+      '<span class="code-line">' + highlightCode(line, codeLanguage) + "</span>"
+    ).join("");
     output.push(
-      '<div class="code-block"><div class="code-block-head"><span>' +
-      escapeHTML(codeLanguage || "código") +
-      '</span><button type="button" class="code-copy" data-copy-code>Copiar código</button></div><pre><code>' +
-      escapeHTML(codeLines.join("\n")) +
-      "</code></pre></div>"
+      '<div class="code-block"><div class="code-block-head">' +
+      '<span class="code-language"><span class="code-language-dot"></span>' + safeLanguage + "</span>" +
+      '<button type="button" class="code-copy" data-copy-code aria-label="Copiar bloco de código">' +
+      '<svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#copy"></use></svg><span>Copiar</span></button>' +
+      '</div><pre tabindex="0" aria-label="Código ' + safeLanguage + '"><code>' +
+      highlightedLines + "</code></pre></div>"
     );
     codeLines = [];
     codeLanguage = "";
+    fenceCharacter = "";
+    fenceLength = 0;
   };
 
-  for (const line of lines) {
-    const fence = line.match(/^\x60{3}\s*([\w#+.-]*)\s*$/);
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    const fence = line.match(/^\s*(\x60{3,}|~{3,})\s*([\w#+.-]*)?.*$/);
     if (fence && !inCode) {
       flushParagraph();
       flushList();
+      flushQuote();
       inCode = true;
-      codeLanguage = fence[1] || "código";
-      continue;
-    }
-    if (inCode && line.trim().startsWith("\x60\x60\x60")) {
-      flushCode();
-      inCode = false;
+      fenceCharacter = fence[1][0];
+      fenceLength = fence[1].length;
+      codeLanguage = fence[2] || "código";
       continue;
     }
     if (inCode) {
-      codeLines.push(line);
+      const closingFence = line.match(/^\s*(\x60{3,}|~{3,})\s*$/);
+      if (closingFence && closingFence[1][0] === fenceCharacter && closingFence[1].length >= fenceLength) {
+        flushCode();
+        inCode = false;
+      } else {
+        codeLines.push(line);
+      }
       continue;
     }
     if (!line.trim()) {
       flushParagraph();
       flushList();
+      flushQuote();
       continue;
     }
-    const heading = line.match(/^(#{1,3})\s+(.+)$/);
-    if (heading) {
+    if (line.includes("|") && isMarkdownTableDivider(lines[index + 1])) {
       flushParagraph();
       flushList();
+      flushQuote();
+      const bodyLines = [];
+      let next = index + 2;
+      while (next < lines.length && lines[next].trim() && lines[next].includes("|")) {
+        bodyLines.push(lines[next]);
+        next += 1;
+      }
+      output.push(renderMarkdownTable(line, lines[index + 1], bodyLines));
+      index = next - 1;
+      continue;
+    }
+    if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
+      flushParagraph();flushList();flushQuote();
+      output.push('<hr class="markdown-rule">');
+      continue;
+    }
+    const heading = line.match(/^(#{1,4})\s+(.+)$/);
+    if (heading) {
+      flushParagraph();flushList();flushQuote();
       const level = heading[1].length;
       output.push("<h" + level + ">" + renderInline(heading[2]) + "</h" + level + ">");
       continue;
     }
     const quote = line.match(/^>\s?(.*)$/);
     if (quote) {
-      flushParagraph();
-      flushList();
-      output.push("<blockquote>" + renderInline(quote[1]) + "</blockquote>");
+      flushParagraph();flushList();
+      quoteLines.push(quote[1]);
       continue;
     }
-    const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+    flushQuote();
+    const ordered = line.match(/^\s*(\d+)[.)]\s+(.+)$/);
     const unordered = line.match(/^\s*[-*+]\s+(.+)$/);
     if (ordered || unordered) {
       flushParagraph();
       const type = ordered ? "ol" : "ul";
       if (listType && listType !== type) flushList();
-      listType = type;
-      listItems.push((ordered || unordered)[1]);
+      if (!listType) {
+        listType = type;
+        listStart = ordered ? Number(ordered[1]) || 1 : 1;
+      }
+      const itemText = ordered ? ordered[2] : unordered[1];
+      const task = itemText.match(/^\[([ xX])\]\s+(.+)$/);
+      listItems.push({text:task ? task[2] : itemText,task:task ? task[1].toLowerCase() === "x" : null});
       continue;
     }
     flushList();
     paragraph.push(line);
   }
-
-  flushParagraph();
-  flushList();
+  flushParagraph();flushList();flushQuote();
   if (inCode) flushCode();
   return output.join("");
 }
-
 function fileKind(mimeType) {
   if (mimeType.startsWith("image/")) return "file-image";
   if (mimeType.startsWith("video/")) return "file-video";
@@ -432,7 +564,9 @@ function addMessage(text, who, extraClass = "", options = {}) {
     copy.dataset.copyMessage = "true";
     copy.setAttribute("aria-label", "Copiar resposta");
     copy.append(icon("copy"));
-    copy.append(document.createTextNode(" Copiar"));
+    const copyLabel = document.createElement("span");
+    copyLabel.textContent = "Copiar resposta";
+    copy.append(copyLabel);
     actions.append(copy);
     body.append(actions);
   }
@@ -456,16 +590,30 @@ function addMessage(text, who, extraClass = "", options = {}) {
   return row;
 }
 
-function showTyping() {
+function showTyping(hasAttachment = false) {
+  const status = hasAttachment ? "Analisando seu arquivo" : "Preparando sua resposta";
   const el = document.createElement("article");
-  el.className = "message assistant";
+  el.className = "message assistant thinking-message";
   el.id = "typing";
+  el.setAttribute("role", "status");
+  el.setAttribute("aria-live", "polite");
+  el.setAttribute("aria-atomic", "true");
   el.innerHTML =
-    '<div class="avatar"><svg class="icon"><use href="/assets/icons.svg#sparkles"></use></svg></div>' +
-    '<div class="message-body"><div class="message-name">Gemini 4 Hydrogen</div>' +
-    '<div class="message-text typing"><i></i><i></i><i></i></div></div>';
+    '<div class="avatar thinking-avatar"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#sparkles"></use></svg></div>' +
+    '<div class="message-body thinking-body">' +
+      '<div class="message-name">Space <span class="thinking-caption">· em andamento</span></div>' +
+      '<div class="thinking-card">' +
+        '<div class="thinking-status"><span class="thinking-pulse"></span><span>' + status + '</span><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>' +
+        '<div class="thinking-skeleton" aria-hidden="true"><i></i><i></i><i></i></div>' +
+      '</div>' +
+    '</div>';
   messagesEl.append(el);
   scrollToLatest("smooth", true);
+}
+function setComposerStatus(message) {
+  const status = $("#composerStatus");
+  status.textContent = message;
+  status.hidden = !message;
 }
 
 function resizeInput() {
@@ -634,6 +782,7 @@ async function send(text) {
       return;
     }
     preparing = true;
+    setComposerStatus("Preparando arquivo para envio…");
     updateSendState();
     $("#attachBtn").disabled = true;
     $("#removeAttachment").disabled = true;
@@ -646,6 +795,7 @@ async function send(text) {
       };
     } catch (error) {
       preparing = false;
+      setComposerStatus("");
       $("#attachBtn").disabled = false;
       $("#removeAttachment").disabled = false;
       updateSendState();
@@ -653,6 +803,7 @@ async function send(text) {
       return;
     }
     preparing = false;
+    setComposerStatus("");
   }
 
   if (!text && attachmentMeta) {
@@ -702,7 +853,7 @@ async function send(text) {
   promptBox.disabled = true;
   $("#newChat").disabled = true;
   renderHistory();
-  showTyping();
+  showTyping(Boolean(attachmentMeta));
 
   try {
     const apiMessages = session.messages.slice(-30).map((message) => {
@@ -747,6 +898,7 @@ async function send(text) {
     checkHealth();
   } finally {
     $("#typing")?.remove();
+    setComposerStatus("");
     busy = false;
     promptBox.disabled = false;
     $("#attachBtn").disabled = false;
@@ -779,15 +931,34 @@ function setFileSelection(file) {
 
 async function copyText(text, button) {
   try {
-    await navigator.clipboard.writeText(text);
-    const old = button.innerText;
-    button.innerText = "Copiado";
-    setTimeout(() => { button.innerText = old; }, 1400);
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const fallback = document.createElement("textarea");
+      fallback.value = text;
+      fallback.setAttribute("readonly", "");
+      fallback.style.position = "fixed";
+      fallback.style.opacity = "0";
+      document.body.append(fallback);
+      fallback.select();
+      const copied = document.execCommand("copy");
+      fallback.remove();
+      if (!copied) throw new Error("Clipboard indisponível");
+    }
+    const label = button.querySelector("span") || button;
+    const previousLabel = label.textContent;
+    label.textContent = "Copiado";
+    button.classList.add("copied");
+    button.setAttribute("aria-label", "Conteúdo copiado");
+    window.setTimeout(() => {
+      label.textContent = previousLabel;
+      button.classList.remove("copied");
+      button.removeAttribute("aria-label");
+    }, 1600);
   } catch {
     toast("Não foi possível copiar. Verifique a permissão da área de transferência.");
   }
 }
-
 function exportCurrentChat() {
   const session = getActiveSession();
   if (!session?.messages?.length) {
@@ -830,8 +1001,11 @@ messagesEl.addEventListener("click", (event) => {
   }
   const copyCode = event.target.closest("[data-copy-code]");
   if (copyCode) {
-    const code = copyCode.closest(".code-block")?.querySelector("pre code")?.innerText || "";
-    copyText(code, copyCode);
+    const code = copyCode.closest(".code-block")?.querySelector("pre code");
+    const rawCode = code
+      ? Array.from(code.querySelectorAll(".code-line"), line => line.textContent).join("\n")
+      : "";
+    copyText(rawCode, copyCode);
   }
 });
 
