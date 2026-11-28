@@ -13,6 +13,7 @@ const volatileFiles = new Map();
 let sessions = [];
 let activeSessionId = null;
 let busy = false;
+let preparing = false;
 let pendingFile = null;
 
 const MIME_BY_EXTENSION = {
@@ -399,7 +400,7 @@ function addMessage(text, who, extraClass = "", options = {}) {
     if (!volatileFiles.has(options.messageId)) {
       const note = document.createElement("small");
       note.className = "attachment-note";
-      note.textContent = "O arquivo precisa ser anexado novamente após recarregar a página.";
+      note.textContent = "Anexe o arquivo novamente para consultá-lo mais uma vez.";
       body.append(note);
     }
   }
@@ -595,12 +596,12 @@ function updateSessionAfterMessage(session) {
 }
 
 function updateSendState() {
-  $("#sendBtn").disabled = busy || (!promptBox.value.trim() && !pendingFile);
+  $("#sendBtn").disabled = busy || preparing || (!promptBox.value.trim() && !pendingFile);
 }
 
 async function send(text) {
   text = text.trim();
-  if (busy || (!text && !pendingFile)) return;
+  if (busy || preparing || (!text && !pendingFile)) return;
   if (text.length > 16000) {
     toast("Sua mensagem excede o limite de 16.000 caracteres.");
     return;
@@ -613,6 +614,9 @@ async function send(text) {
       toast("O limite é 4 MB por arquivo. Escolha um arquivo menor.");
       return;
     }
+    preparing = true;
+    updateSendState();
+    $("#attachBtn").disabled = true;
     try {
       filePayload = await fileToBase64(pendingFile.file);
       attachmentMeta = {
@@ -621,9 +625,13 @@ async function send(text) {
         size: pendingFile.file.size
       };
     } catch (error) {
+      preparing = false;
+      $("#attachBtn").disabled = false;
+      updateSendState();
       toast(error.message || "Não foi possível ler o anexo.");
       return;
     }
+    preparing = false;
   }
 
   if (!text && attachmentMeta) {
@@ -659,7 +667,7 @@ async function send(text) {
   updateSessionAfterMessage(session);
 
   $("#welcome").hidden = true;
-  addMessage(text, "user", "", {
+  const userRow = addMessage(text, "user", "", {
     attachment: attachmentMeta,
     messageId
   });
@@ -668,6 +676,7 @@ async function send(text) {
   clearPendingFile();
   busy = true;
   updateSendState();
+  $("#attachBtn").disabled = true;
   promptBox.disabled = true;
   $("#newChat").disabled = true;
   renderHistory();
@@ -699,6 +708,7 @@ async function send(text) {
     updateSessionAfterMessage(session);
     addMessage(result.text, "assistant");
   } catch (error) {
+    userRow.remove();
     session.messages = session.messages.filter((message) => message.id !== messageId);
     volatileFiles.delete(messageId);
     updateSessionAfterMessage(session);
@@ -714,6 +724,7 @@ async function send(text) {
     $("#typing")?.remove();
     busy = false;
     promptBox.disabled = false;
+    $("#attachBtn").disabled = false;
     $("#newChat").disabled = false;
     renderHistory();
     updateSendState();
@@ -829,7 +840,7 @@ $("#attachBtn").addEventListener("click", () => $("#fileInput").click());
 $("#removeAttachment").addEventListener("click", clearPendingFile);
 $("#fileInput").addEventListener("change", (event) => {
   setFileSelection(event.target.files?.[0]);
-  if (!pendingFile) event.target.value = "";
+  event.target.value = "";
 });
 $("#prompt").addEventListener("paste", (event) => {
   const item = Array.from(event.clipboardData?.items || []).find((entry) =>
