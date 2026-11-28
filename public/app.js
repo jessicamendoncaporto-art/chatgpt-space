@@ -18,7 +18,7 @@ let pendingFile = null;
 const MIME_BY_EXTENSION = {
   jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif",
   pdf: "application/pdf",
-  mp3: "audio/mpeg", mpeg: "audio/mpeg", wav: "audio/wav", aac: "audio/aac",
+  mp3: "audio/mpeg", mpga: "audio/mpeg", wav: "audio/wav", aac: "audio/aac",
   ogg: "audio/ogg", flac: "audio/flac", aiff: "audio/aiff",
   mp4: "video/mp4", m4v: "video/mp4", mpeg: "video/mpeg", mpg: "video/mpeg",
   mov: "video/quicktime", webm: "video/webm", avi: "video/x-msvideo", "3gp": "video/3gpp"
