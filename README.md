@@ -16,13 +16,13 @@ Chatbot Material Design 3 em escala monocromática (preto e cinza), com Gemini 4
 
 | Categoria | Formatos aceitos |
 |---|---|
-| Imagens | JPEG, PNG, WebP, GIF |
+| Imagens | JPEG, PNG, WebP, HEIC, HEIF |
 | Documentos | PDF |
 | Áudio | WAV, MP3, AAC, OGG, FLAC, AIFF |
-| Vídeo | MP4, MPEG, MOV, WebM, AVI, 3GPP |
+| Vídeo | MP4, MPEG, MOV, AVI, FLV, MPG, WebM, WMV, 3GPP |
 
 - Limite: **um arquivo por mensagem**, até **4 MB**.
-- O frontend converte o arquivo para Base64 e o backend valida o MIME type, o conteúdo e o tamanho antes de enviar ao Gemini em `inlineData`.
+- O frontend converte o arquivo para Base64 e o backend valida o MIME type, o conteúdo e o tamanho antes de enviar ao Gemini em `inlineData`. Os tipos MIME de áudio e vídeo são normalizados no navegador para os formatos aceitos pelo endpoint Gemini.
 - Arquivos não são gravados no histórico local como Base64. O nome e o tipo ficam no histórico; após recarregar a página, será necessário anexar o arquivo novamente para fazer novas perguntas sobre seu conteúdo.
 - Quando se anexa um novo arquivo à mesma conversa, o aplicativo mantém disponível apenas o anexo mais recente para perguntas de acompanhamento.
 
