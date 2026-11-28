@@ -121,7 +121,7 @@ exports.handler = async (event) => {
   }
 
   const contents = body.messages.map(({ role, text, attachment }) => {
-    const parts = [{ text: attachment?.name ? text + "\\nArquivo anexado: " + attachment.name : text }];
+    const parts = [{ text: attachment?.name ? text + "\nArquivo anexado: " + attachment.name : text }];
     if (attachment?.data && attachment?.mimeType) {
       parts.push({
         inlineData: {
