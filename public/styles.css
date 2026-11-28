@@ -236,3 +236,19 @@ body{background:radial-gradient(ellipse at 50% -30%,rgba(255,255,255,.055),trans
 .icon-btn:disabled,.tool-btn:disabled{opacity:.35;cursor:not-allowed}
 @media(max-width:760px){.sidebar{background:var(--surface-2);border-right:1px solid var(--outline)}.composer-wrap{margin-bottom:max(10px,env(safe-area-inset-bottom))}.attachment-preview{padding:8px 10px}}
 @media(prefers-reduced-motion:reduce){.suggestion,.new-chat,.send-btn{transition:none}}
+
+
+.attachment-note{display:block;margin:-3px 0 8px 2px;color:var(--muted);font-size:10px;line-height:1.5}
+.history-icon{width:17px;height:17px;flex:0 0 17px}
+.message-action{display:inline-flex;align-items:center;gap:5px}
+.message-action .icon{width:14px;height:14px}
+.history-delete .icon{width:15px;height:15px}
+.attachment-remove .icon{width:17px;height:17px}
+.attachment-preview-icon .icon,.file-card-icon .icon{width:19px;height:19px}
+.model-pill .icon{width:14px;height:14px}
+.tool-btn .icon{width:19px;height:19px}
+.send-btn .icon{width:19px;height:19px}
+@media(max-width:760px){
+  .attachment-note{font-size:9px}
+  .composer-tools .tool-left span{max-width:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
