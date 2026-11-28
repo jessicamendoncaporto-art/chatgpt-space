@@ -71,21 +71,25 @@ function loadSessions() {
 
 function saveSessions() {
   try {
+    sessions.sort((a, b) => b.updatedAt - a.updatedAt);
+    if (sessions.length > MAX_SESSIONS) sessions.length = MAX_SESSIONS;
+
     let chars = 0;
-    const ordered = [...sessions].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, MAX_SESSIONS);
-    const safe = [];
-    for (const session of ordered) {
-      const messages = [...session.messages].slice(-MAX_MESSAGES_PER_SESSION);
-      while (messages.length && chars + messages.reduce((n, m) => n + m.text.length, 0) > MAX_STORED_CHARACTERS) {
-        messages.shift();
+    for (const session of sessions) {
+      if (session.messages.length > MAX_MESSAGES_PER_SESSION) {
+        session.messages.splice(0, session.messages.length - MAX_MESSAGES_PER_SESSION);
       }
-      const size = messages.reduce((n, m) => n + m.text.length, 0);
-      if (messages.length) {
-        safe.push({ id: session.id, title: session.title, updatedAt: session.updatedAt, messages });
-        chars += size;
+      while (session.messages.length) {
+        const size = session.messages.reduce((sum, message) => sum + message.text.length, 0);
+        if (chars + size <= MAX_STORED_CHARACTERS) {
+          chars += size;
+          break;
+        }
+        session.messages.shift();
       }
     }
-    sessions = safe;
+
+    sessions = sessions.filter((session) => session.messages.length > 0);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
   } catch {
     toast("O armazenamento local está cheio. Exclua conversas antigas.");
@@ -193,31 +197,28 @@ function safeHref(value) {
 function renderInline(source) {
   let text = escapeHTML(source);
   const codeTokens = [];
-  text = text.replace(/`([^`]+)`/g, (_match, code) => {
+  text = text.replace(/\x60([^\x60]+)\x60/g, (_match, code) => {
     const token = "§§CODE" + codeTokens.length + "§§";
     codeTokens.push('<code class="inline-code">' + code + "</code>");
     return token;
   });
-  text = text.replace(/[([^]]+)]((https?://[^\s)]+))/g, (_match, label, href) => {
+  text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_match, label, href) => {
     const safe = safeHref(href);
     return safe
       ? '<a href="' + safe + '" target="_blank" rel="noopener noreferrer">' + label + "</a>"
       : label;
   });
   text = text
-    .replace(/**(.+?)**/g, "<strong>$1</strong>")
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     .replace(/__(.+?)__/g, "<strong>$1</strong>")
-    .replace(/*(.+?)*/g, "<em>$1</em>")
+    .replace(/\*(.+?)\*/g, "<em>$1</em>")
     .replace(/_(.+?)_/g, "<em>$1</em>")
     .replace(/~~(.+?)~~/g, "<del>$1</del>");
-  return text.replace(/§§CODE(d+)§§/g, (_match, index) => codeTokens[Number(index)] || "");
+  return text.replace(/§§CODE(\d+)§§/g, (_match, index) => codeTokens[Number(index)] || "");
 }
 
 function renderMarkdown(source) {
-  const lines = source.replace(/
-?/g, "
-").split("
-");
+  const lines = source.replace(/\r\n?/g, "\n").split("\n");
   const output = [];
   let paragraph = [];
   let listType = null;
@@ -240,8 +241,7 @@ function renderMarkdown(source) {
     listItems = [];
   };
   const flushCode = () => {
-    const code = codeLines.join("
-");
+    const code = codeLines.join("\n");
     output.push(
       '<div class="code-block"><div class="code-block-head"><span>' +
       escapeHTML(codeLanguage || "código") +
@@ -254,7 +254,7 @@ function renderMarkdown(source) {
   };
 
   for (const line of lines) {
-    const fence = line.match(/^```s*([\w#+.-]*)s*$/);
+    const fence = line.match(/^\x60{3}\s*([\w#+.-]*)\s*$/);
     if (fence && !inCode) {
       flushParagraph();
       flushList();
@@ -262,7 +262,7 @@ function renderMarkdown(source) {
       codeLanguage = fence[1] || "código";
       continue;
     }
-    if (inCode && line.trim().startsWith("```")) {
+    if (inCode && line.trim().startsWith("\x60\x60\x60")) {
       flushCode();
       inCode = false;
       continue;
@@ -278,7 +278,7 @@ function renderMarkdown(source) {
       continue;
     }
 
-    const heading = line.match(/^(#{1,3})s+(.+)$/);
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
     if (heading) {
       flushParagraph();
       flushList();
@@ -287,7 +287,7 @@ function renderMarkdown(source) {
       continue;
     }
 
-    const quote = line.match(/^>s?(.*)$/);
+    const quote = line.match(/^>\s?(.*)$/);
     if (quote) {
       flushParagraph();
       flushList();
@@ -295,8 +295,8 @@ function renderMarkdown(source) {
       continue;
     }
 
-    const ordered = line.match(/^s*d+[.)]s+(.+)$/);
-    const unordered = line.match(/^s*[-*+]s+(.+)$/);
+    const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+    const unordered = line.match(/^\s*[-*+]\s+(.+)$/);
     if (ordered || unordered) {
       flushParagraph();
       const type = ordered ? "ol" : "ul";
