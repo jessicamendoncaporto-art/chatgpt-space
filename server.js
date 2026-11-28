@@ -158,7 +158,7 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
   }
 
   const contents = messages.map(({ role, text, attachment }) => {
-    const parts = [{ text }];
+    const parts = [{ text: attachment?.name ? text + "\\nArquivo anexado: " + attachment.name : text }];
     if (attachment?.data && attachment?.mimeType) {
       parts.push({
         inlineData: {
