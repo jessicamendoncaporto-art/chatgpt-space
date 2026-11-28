@@ -1,1 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect width="180" height="180" rx="48" fill="#090a0c"/><path d="M90 26 108 72l46 18-46 18-18 46-18-46-46-18 46-18 18-46Z" fill="none" stroke="#f4f4f4" stroke-width="9" stroke-linejoin="round"/><path d="m139 19 7 18 18 7-18 7-7 18-7-18-18-7 18-7 7-18Z" fill="#aaa"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+  <defs>
+    <linearGradient id="metal" x1="34" y1="22" x2="148" y2="158" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/><stop offset=".52" stop-color="#d8d9dc"/><stop offset="1" stop-color="#85878c"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="20" y1="16" x2="158" y2="166" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#202226"/><stop offset="1" stop-color="#08090b"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="180" rx="48" fill="url(#tile)"/>
+  <rect x="1.5" y="1.5" width="177" height="177" rx="46.5" fill="none" stroke="#45474c" stroke-width="3"/>
+  <path d="M90 22 110 70l48 20-48 20-20 48-20-48-48-20 48-20 20-48Z" fill="url(#metal)"/>
+  <path d="m137 17 7 16 16 7-16 7-7 16-7-16-16-7 16-7 7-16Z" fill="#aeb0b4"/>
+  <circle cx="90" cy="90" r="8" fill="#16181b"/>
+  <path d="M26 144h128" stroke="#fff" stroke-opacity=".08" stroke-width="2" stroke-linecap="round"/>
+</svg>
