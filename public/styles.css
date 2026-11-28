@@ -805,11 +805,12 @@ button:focus-visible,textarea:focus-visible{outline:2px solid #bfc0c3;outline-of
 .thinking-dots i:nth-child(2){animation-delay:.16s}
 .thinking-dots i:nth-child(3){animation-delay:.32s}
 .thinking-skeleton{display:grid;gap:7px;margin-top:14px}
-.thinking-skeleton i{display:block;height:7px;border-radius:99px;background:linear-gradient(90deg,var(--surface-3) 0%,color-mix(in srgb,var(--surface-3) 55%,white) 48%,var(--surface-3) 100%);background-size:220% 100%;animation:space-sheen 1.8s ease-in-out infinite}
+.thinking-skeleton i{display:block;height:7px;border-radius:99px;background:linear-gradient(90deg,var(--surface-3) 0%,color-mix(in srgb,var(--surface-3) 55%,white) 48%,var(--surface-3) 100%);background-size:220% 100%;animation:space-shimmer 1.8s ease-in-out infinite}
 .thinking-skeleton i:nth-child(1){width:92%}
 .thinking-skeleton i:nth-child(2){width:75%;animation-delay:.12s}
 .thinking-skeleton i:nth-child(3){width:48%;animation-delay:.24s}
 @keyframes space-pulse{50%{opacity:.48;transform:scale(.88)}}
+@keyframes space-shimmer{to{background-position:-220% 0}}
 @keyframes space-dot{to{opacity:.28;transform:translateY(-2px)}}
 @keyframes space-sheen{to{background-position:-220% 0;transform:translateX(100%)}}
 [data-theme="light"] .thinking-card{box-shadow:0 9px 24px rgba(0,0,0,.07)}
