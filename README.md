@@ -14,6 +14,8 @@ O projeto oferece dois modos de execução:
 - Netlify Functions para deploy no Netlify
 - HTML, CSS e JavaScript nativo
 - Gemini API `generateContent`
+- Histórico de conversas salvo no navegador
+- Renderização segura de Markdown, cópia de respostas e exportação em `.md`
 
 ## Deploy no Netlify
 
@@ -95,6 +97,8 @@ Informa se o backend está ativo, modelo e presença da configuração da API. N
 ```
 
 O backend valida o histórico, limita tamanho e quantidade de mensagens e trata os erros mais comuns da Gemini API.
+
+O histórico do chat é salvo localmente no navegador atual (não é sincronizado entre dispositivos). As respostas aceitam títulos, listas, citações, links HTTP/HTTPS e blocos de código com ação de cópia. O botão de exportação baixa a conversa atual em Markdown.
 
 ## Estrutura
 
