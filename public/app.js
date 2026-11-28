@@ -689,7 +689,7 @@ async function send(text) {
     const apiMessages = session.messages.slice(-30).map((message) => {
       const payload = volatileFiles.get(message.id);
       const missingAttachmentNote = message.attachment && !payload
-        ? "\\n[O anexo " + message.attachment.name + " não está disponível nesta sessão. Solicite que o usuário o envie novamente se precisar analisá-lo.]"
+        ? "\n[O anexo " + message.attachment.name + " não está disponível nesta sessão. Solicite que o usuário o envie novamente se precisar analisá-lo.]"
         : "";
       return {
         role: message.role,
