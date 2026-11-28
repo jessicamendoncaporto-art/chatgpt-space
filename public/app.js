@@ -126,8 +126,21 @@ async function send(text) {
   text = text.trim();
   if (!text || busy) return;
 
+  if (text.length > 16000) {
+    toast("Sua mensagem excede o limite de 16.000 caracteres.");
+    return;
+  }
+
   $("#welcome").hidden = true;
   addMessage(text, "user");
+
+  // Keep a recent, valid context window for the backend.
+  const contextSize = () => chatHistory.reduce((sum, item) => sum + item.text.length, 0);
+  while (chatHistory.length >= 28 || contextSize() + text.length > 54000) {
+    if (chatHistory.length < 2) break;
+    chatHistory.splice(0, 2);
+  }
+
   chatHistory.push({ role: "user", text });
   promptBox.value = "";
   resizeInput();
