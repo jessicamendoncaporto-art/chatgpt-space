@@ -270,7 +270,8 @@ function highlightCode(source, language) {
     const token = match[0];
     output += escapeHTML(source.slice(cursor, match.index));
     let tokenClass = "punctuation";
-    if (/^(?:\/\/|\/\*|#|<!--)/.test(token)) tokenClass = "comment";
+    if (/^(?:\/\/|\/\*|<!--)/.test(token) || (token.startsWith("#") && ["python","py","bash","sh","yaml","yml"].includes(lang))) tokenClass = "comment";
+    else if (token.startsWith("#")) tokenClass = "keyword";
     else if (/^["'\x60]/.test(token)) tokenClass = "string";
     else if (/^\d/.test(token)) tokenClass = "number";
     else if (keywords.has(token) || (lang === "sql" && keywords.has(token.toUpperCase()))) tokenClass = "keyword";
