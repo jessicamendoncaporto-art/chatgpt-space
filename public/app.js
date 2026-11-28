@@ -473,14 +473,14 @@ function showPendingFile(file, mimeType) {
   const iconEl = $("#attachmentPreviewIcon");
   iconEl?.replaceChildren(icon(fileKind(mimeType)));
   $("#attachmentPreview").hidden = false;
-  $("#sendBtn").disabled = busy;
+  updateSendState();
 }
 
 function clearPendingFile() {
   pendingFile = null;
   $("#fileInput").value = "";
   $("#attachmentPreview").hidden = true;
-  $("#sendBtn").disabled = !promptBox.value.trim() || busy;
+  updateSendState();
 }
 
 function inferMimeType(file) {
@@ -617,6 +617,7 @@ async function send(text) {
     preparing = true;
     updateSendState();
     $("#attachBtn").disabled = true;
+    $("#removeAttachment").disabled = true;
     try {
       filePayload = await fileToBase64(pendingFile.file);
       attachmentMeta = {
@@ -627,6 +628,7 @@ async function send(text) {
     } catch (error) {
       preparing = false;
       $("#attachBtn").disabled = false;
+      $("#removeAttachment").disabled = false;
       updateSendState();
       toast(error.message || "Não foi possível ler o anexo.");
       return;
@@ -677,6 +679,7 @@ async function send(text) {
   busy = true;
   updateSendState();
   $("#attachBtn").disabled = true;
+  $("#removeAttachment").disabled = true;
   promptBox.disabled = true;
   $("#newChat").disabled = true;
   renderHistory();
@@ -725,6 +728,7 @@ async function send(text) {
     busy = false;
     promptBox.disabled = false;
     $("#attachBtn").disabled = false;
+    $("#removeAttachment").disabled = false;
     $("#newChat").disabled = false;
     renderHistory();
     updateSendState();
