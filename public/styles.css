@@ -122,3 +122,11 @@ body{background:radial-gradient(ellipse at 75% 0%,color-mix(in srgb,var(--primar
   .tool-left span{max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
 @media(prefers-reduced-motion:reduce){.suggestion,.icon-btn,.new-chat,.send-btn{transition:none}}
+
+
+/* Final alignment and chat viewport polish */
+.conversation{align-self:center}
+.messages{width:100%;align-items:stretch}
+.message-body{max-width:100%;flex:0 1 auto}
+.message-text{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:760px){.conversation{align-self:stretch}.content{scroll-padding-bottom:18px}}
