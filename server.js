@@ -43,7 +43,7 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false
 }));
 
-app.use(express.json({ limit: "1mb", strict: true }));
+app.use(express.json({ limit: "6mb", strict: true }));
 
 const chatLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
@@ -59,12 +59,24 @@ function isValidModelId(value) {
   return typeof value === "string" && /^[a-zA-Z0-9._-]{1,100}$/.test(value);
 }
 
+const MAX_INLINE_FILE_BYTES = 4 * 1024 * 1024;
+const ALLOWED_MIME_TYPES = new Set([
+  "image/jpeg", "image/png", "image/webp", "image/gif",
+  "application/pdf",
+  "audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp3",
+  "audio/aac", "audio/ogg", "audio/flac", "audio/aiff",
+  "video/mp4", "video/mpeg", "video/quicktime", "video/webm",
+  "video/x-msvideo", "video/3gpp"
+]);
+
 function validateMessages(messages) {
   if (!Array.isArray(messages) || messages.length === 0 || messages.length > 30) {
     return "Envie entre 1 e 30 mensagens na conversa.";
   }
 
   let totalCharacters = 0;
+  let totalFileBytes = 0;
+
   for (const message of messages) {
     if (
       !message ||
@@ -75,17 +87,48 @@ function validateMessages(messages) {
     ) {
       return "Uma mensagem está vazia, inválida ou excede 16.000 caracteres.";
     }
+
     totalCharacters += message.text.length;
+
+    if (message.attachment !== undefined) {
+      if (message.role !== "user" || !message.attachment ||
+          typeof message.attachment !== "object") {
+        return "Anexos só podem ser enviados em mensagens do usuário.";
+      }
+
+      const { mimeType, data, name } = message.attachment;
+      if (typeof mimeType !== "string" || !ALLOWED_MIME_TYPES.has(mimeType)) {
+        return "Formato de arquivo não suportado. Envie uma imagem, PDF, áudio ou vídeo compatível.";
+      }
+      if (typeof data !== "string" || !data.length) {
+        return "O conteúdo do arquivo anexado está ausente.";
+      }
+      if (data.length > Math.ceil(MAX_INLINE_FILE_BYTES / 3) * 4 + 8) {
+        return "O arquivo excede o limite de 4 MB.";
+      }
+      if (name !== undefined &&
+          (typeof name !== "string" || name.length > 180)) {
+        return "O nome do arquivo anexado é inválido.";
+      }
+
+      const decoded = Buffer.from(data, "base64");
+      if (!decoded.length || decoded.length > MAX_INLINE_FILE_BYTES ||
+          decoded.toString("base64").replace(/=+$/, "") !== data.replace(/=+$/, "")) {
+        return "O arquivo está corrompido ou excede o limite de 4 MB.";
+      }
+      totalFileBytes += decoded.length;
+    }
   }
 
   if (totalCharacters > 60000) {
-    return "O histórico excede o limite de 60.000 caracteres. Inicie uma nova conversa.";
+    return "O histórico excede 60.000 caracteres. Inicie uma nova conversa.";
   }
-
+  if (totalFileBytes > MAX_INLINE_FILE_BYTES) {
+    return "Envie apenas um arquivo por mensagem, com até 4 MB.";
+  }
   if (messages[messages.length - 1].role !== "user") {
     return "A última mensagem precisa ser enviada pelo usuário.";
   }
-
   return null;
 }
 
@@ -116,10 +159,18 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
     return res.status(400).json({ error: validationError });
   }
 
-  const contents = messages.map(({ role, text }) => ({
-    role,
-    parts: [{ text }]
-  }));
+  const contents = messages.map(({ role, text, attachment }) => {
+    const parts = [{ text }];
+    if (attachment?.data && attachment?.mimeType) {
+      parts.push({
+        inlineData: {
+          mimeType: attachment.mimeType,
+          data: attachment.data
+        }
+      });
+    }
+    return { role, parts };
+  });
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 60000);
