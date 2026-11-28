@@ -252,3 +252,6 @@ body{background:radial-gradient(ellipse at 50% -30%,rgba(255,255,255,.055),trans
   .attachment-note{font-size:9px}
   .composer-tools .tool-left span{max-width:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+
+.attachment-remove:disabled{opacity:.35;cursor:not-allowed}
+.history-entry .history-item:disabled{opacity:.5}
