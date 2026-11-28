@@ -342,6 +342,7 @@ function addMessage(text, who, extraClass = "", options = {}) {
 
   const bubble = document.createElement("div");
   bubble.className = "message-text";
+  bubble.dataset.rawText = text;
   if (who === "assistant" && !extraClass.includes("error")) {
     bubble.innerHTML = renderMarkdown(text);
   } else {
@@ -607,7 +608,8 @@ messagesEl.addEventListener("click", (event) => {
   const copyMessage = event.target.closest("[data-copy-message]");
   if (copyMessage) {
     const row = copyMessage.closest(".message");
-    const text = row?.querySelector(".message-text")?.innerText || "";
+    const bubble = row?.querySelector(".message-text");
+    const text = bubble?.dataset.rawText || bubble?.innerText || "";
     copyText(text, copyMessage);
     return;
   }
