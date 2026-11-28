@@ -16,16 +16,15 @@ let busy = false;
 let pendingFile = null;
 
 const MIME_BY_EXTENSION = {
-  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif",
+  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", heic: "image/heic", heif: "image/heif",
   pdf: "application/pdf",
-  mp3: "audio/mpeg", mpga: "audio/mpeg", wav: "audio/wav", aac: "audio/aac",
-  ogg: "audio/ogg", flac: "audio/flac", aiff: "audio/aiff",
-  mp4: "video/mp4", m4v: "video/mp4", mpeg: "video/mpeg", mpg: "video/mpeg",
-  mov: "video/quicktime", webm: "video/webm", avi: "video/x-msvideo", "3gp": "video/3gpp"
+  mp3: "audio/mp3", wav: "audio/wav", aac: "audio/aac", ogg: "audio/ogg", flac: "audio/flac", aiff: "audio/aiff",
+  mp4: "video/mp4", m4v: "video/mp4", mpeg: "video/mpeg", mpg: "video/mpg",
+  mov: "video/mov", webm: "video/webm", avi: "video/avi", flv: "video/x-flv", wmv: "video/wmv", "3gp": "video/3gpp"
 };
 
 const ALLOWED_MIME_TYPES = new Set(Object.values(MIME_BY_EXTENSION));
-const MIME_ALIASES = { "audio/x-wav": "audio/wav", "audio/mp3": "audio/mpeg" };
+const MIME_ALIASES = { "audio/x-wav": "audio/wav", "audio/mpeg": "audio/mp3", "video/quicktime": "video/mov", "video/x-msvideo": "video/avi", "video/x-ms-wmv": "video/wmv" };
 
 function uid() {
   return window.crypto?.randomUUID?.() ||
