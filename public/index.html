@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7ff">
+  <meta name="description" content="ChatGPT Space — assistente de IA com Gemini 4 Hydrogen.">
+  <title>Space — seu espaço de ideias</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brand-mark"><svg viewBox="0 0 24 24"><path d="M12 2.8 14.2 9.8 21.2 12l-7 2.2-2.2 7-2.2-7L2.8 12l7-2.2L12 2.8Z"/><path d="m19 2 .8 2.2L22 5l-2.2.8L19 8l-.8-2.2L16 5l2.2-.8L19 2Z"/></svg></div><div class="brand-name">chatgpt<span>space</span></div></div>
+    <button class="new-chat" id="newChat"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Nova conversa</button>
+    <div class="side-label">Recentes</div>
+    <nav class="history" id="history"><button class="history-item active"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H10l-5 4v-4.5A2.5 2.5 0 0 1 4 14V5.5Z"/></svg><span>Comece uma conversa</span></button></nav>
+    <div class="side-bottom">
+      <button class="history-item" id="themeSide"><svg viewBox="0 0 24 24"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="4"/></svg><span>Alternar aparência</span></button>
+      <button class="history-item" id="aboutBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg><span>Sobre o protótipo</span></button>
+      <div class="profile"><div class="avatar">ES</div><div class="profile-copy"><b>Seu espaço</b><small>Plano de demonstração</small></div><button class="icon-btn" aria-label="Mais opções"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div class="top-left"><button class="icon-btn mobile-menu" id="menuBtn" aria-label="Abrir menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span class="mobile-brand">space</span><div class="model-pill"><span class="model-dot" id="modelDot"></span><span id="modelLabel">Gemini 4 Hydrogen</span><svg viewBox="0 0 24 24" style="width:14px;height:14px"><path d="m7 10 5 5 5-5"/></svg></div></div><div class="top-actions"><button class="icon-btn" id="themeTop" aria-label="Alternar tema"><svg viewBox="0 0 24 24"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg></button><button class="icon-btn" id="clearBtn" aria-label="Limpar conversa"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg></button></div></header>
+    <section class="content" id="content"><div class="conversation" id="conversation">
+      <div class="welcome" id="welcome"><div class="orb"><svg viewBox="0 0 24 24"><path d="M12 2.8 14.2 9.8 21.2 12l-7 2.2-2.2 7-2.2-7L2.8 12l7-2.2L12 2.8Z"/><path d="m19 2 .8 2.2L22 5l-2.2.8L19 8l-.8-2.2L16 5l2.2-.8L19 2Z"/></svg></div><h1>O que vamos criar <em>hoje?</em></h1><p>Um espaço para organizar ideias, explorar possibilidades e transformar perguntas em descobertas.</p>
+        <div class="suggestions">
+          <button class="suggestion" data-prompt="Me ajude a organizar minhas ideias para um novo projeto."><span class="s-icon"><svg viewBox="0 0 24 24"><path d="M4 19.5V4.5A1.5 1.5 0 0 1 5.5 3H20v18H5.5A1.5 1.5 0 0 1 4 19.5Z"/><path d="M4 17h16M8 7h8m-8 4h6"/></svg></span><b>Organize um projeto</b><small>Transforme uma ideia em próximos passos.</small></button>
+          <button class="suggestion" data-prompt="Explique um conceito técnico de forma simples, com exemplos."><span class="s-icon"><svg viewBox="0 0 24 24"><path d="M12 18h.01M9.1 9a3 3 0 1 1 5.2 2c-1.2 1-2.3 1.5-2.3 3"/><circle cx="12" cy="12" r="9"/></svg></span><b>Aprenda algo novo</b><small>Entenda conceitos com exemplos claros.</small></button>
+          <button class="suggestion" data-prompt="Crie uma lista de ideias criativas para um aplicativo útil."><span class="s-icon"><svg viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 16 .9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16Z"/></svg></span><b>Tenha novas ideias</b><small>Explore caminhos e soluções diferentes.</small></button>
+          <button class="suggestion" data-prompt="Revise este texto e sugira melhorias de clareza e estrutura."><span class="s-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8m-8 4h8"/></svg></span><b>Melhore um texto</b><small>Deixe sua comunicação mais objetiva.</small></button>
+        </div>
+      </div>
+      <div class="messages" id="messages" aria-live="polite"></div>
+    </div></section>
+    <div class="composer-wrap"><form class="composer" id="chatForm"><textarea id="prompt" rows="1" placeholder="Envie uma mensagem..." aria-label="Digite sua mensagem"></textarea><div class="composer-tools"><div class="tool-left"><button class="tool-btn" type="button" id="attachBtn" aria-label="Anexar arquivo"><svg viewBox="0 0 24 24"><path d="m8 12.5 6.7-6.7a3.2 3.2 0 0 1 4.5 4.5l-8.5 8.5a5 5 0 0 1-7.1-7.1l8.2-8.2"/></svg></button><input id="fileInput" type="file" hidden><span style="font-size:10px;color:var(--muted)">Enter para enviar · Shift + Enter para nova linha</span></div><div class="tool-right"><button class="send-btn" id="sendBtn" type="submit" aria-label="Enviar mensagem" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5m-7 7 7-7 7 7"/></svg></button></div></div></form><p class="hint">Converse com mais espaço. Sua chave de API permanece protegida no servidor.</p></div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="/app.js" defer></script>
+</body>
+</html>
