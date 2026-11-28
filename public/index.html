@@ -3,8 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090a0c">
-  <meta name="description" content="ChatGPT Space — assistente de IA com Gemini 4 Hydrogen.">
+  <meta name="theme-color" content="#08090b">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="ChatGPT Space — um ambiente elegante para conversar, criar e explorar ideias com IA.">
+  <meta property="og:title" content="ChatGPT Space">
+  <meta property="og:description" content="Seu espaço para conversar, criar e explorar ideias com IA.">
+  <meta property="og:type" content="website">
   <title>Space — seu espaço de ideias</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,7 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" href="/assets/app-icon.svg"><link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<div class="app">
+<div class="app" id="app">
   <aside class="sidebar" id="sidebar">
     <div class="brand"><div class="brand-mark"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#sparkles"></use></svg></div><div class="brand-name">chatgpt<span>space</span></div></div>
     <button class="new-chat" id="newChat"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#plus"></use></svg><span>Nova conversa</span></button>
@@ -24,8 +28,9 @@
       <div class="profile"><div class="avatar">ES</div><div class="profile-copy"><b>Seu espaço</b><small>Plano de demonstração</small></div><button class="icon-btn" aria-label="Mais opções"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#more-horizontal"></use></svg></button></div>
     </div>
   </aside>
+  <button class="sidebar-scrim" id="sidebarScrim" type="button" aria-label="Fechar menu" tabindex="-1"></button>
   <main class="main">
-    <header class="topbar"><div class="top-left"><button class="icon-btn mobile-menu" id="menuBtn" aria-label="Abrir menu"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#menu"></use></svg></button><span class="mobile-brand">space</span><div class="model-pill"><span class="model-dot" id="modelDot"></span><span id="modelLabel">Gemini 4 Hydrogen</span><span class="header-divider"></span><span class="chat-heading" id="chatHeading">Nova conversa</span><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#chevron-down"></use></svg></div></div><div class="top-actions"><button class="icon-btn" id="themeTop" aria-label="Alternar tema" title="Alternar tema"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#sun-moon"></use></svg></button><button class="icon-btn" id="exportBtn" aria-label="Exportar conversa" title="Exportar conversa"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#download"></use></svg></button><button class="icon-btn" id="clearBtn" aria-label="Excluir conversa atual" title="Excluir conversa atual"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#trash"></use></svg></button></div></header>
+    <header class="topbar"><div class="top-left"><button class="icon-btn mobile-menu" id="menuBtn" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#menu"></use></svg></button><span class="mobile-brand">space</span><div class="model-pill"><span class="model-dot" id="modelDot"></span><span id="modelLabel">Gemini 4 Hydrogen</span><span class="header-divider"></span><span class="chat-heading" id="chatHeading">Nova conversa</span><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#chevron-down"></use></svg></div></div><div class="top-actions"><button class="icon-btn" id="themeTop" aria-label="Alternar tema" title="Alternar tema"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#sun-moon"></use></svg></button><button class="icon-btn" id="exportBtn" aria-label="Exportar conversa" title="Exportar conversa"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#download"></use></svg></button><button class="icon-btn" id="clearBtn" aria-label="Excluir conversa atual" title="Excluir conversa atual"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#trash"></use></svg></button></div></header>
     <section class="content" id="content"><div class="conversation" id="conversation">
       <div class="welcome" id="welcome"><div class="orb"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#sparkles"></use></svg></div><h1>O que vamos criar <em>hoje?</em></h1><p>Um espaço para organizar ideias, explorar possibilidades e transformar perguntas em descobertas.</p>
         <div class="suggestions">
@@ -37,7 +42,7 @@
       </div>
       <div class="messages" id="messages" aria-live="polite"></div>
     </div></section>
-    <div class="composer-wrap"><form class="composer" id="chatForm"><div class="attachment-preview" id="attachmentPreview" hidden><span class="attachment-preview-icon" id="attachmentPreviewIcon"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#file"></use></svg></span><span class="attachment-preview-copy"><strong id="attachmentName">Arquivo selecionado</strong><small id="attachmentMeta">Pronto para enviar</small></span><button type="button" class="attachment-remove" id="removeAttachment" aria-label="Remover anexo"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#x"></use></svg></button></div><textarea id="prompt" rows="1" placeholder="Envie uma mensagem..." aria-label="Digite sua mensagem"></textarea><div class="composer-tools"><div class="tool-left"><button class="tool-btn" type="button" id="attachBtn" aria-label="Anexar imagem, PDF, áudio ou vídeo" title="Anexar arquivo"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#paperclip"></use></svg></button><input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,audio/wav,audio/mpeg,audio/mp3,audio/aac,audio/ogg,audio/flac,audio/aiff,video/mp4,video/mpeg,video/mov,video/avi,video/x-flv,video/mpg,video/webm,video/wmv,video/3gpp" hidden><span style="font-size:10px;color:var(--muted)">Imagens · PDF · Áudio · Vídeo (até 4 MB)</span></div><div class="tool-right"><button class="send-btn" id="sendBtn" type="submit" aria-label="Enviar mensagem" disabled><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#arrow-up"></use></svg></button></div></div></form><p class="hint">Gemini 4 Hydrogen · Arquivos enviados diretamente para análise multimodal.</p></div>
+    <div class="composer-wrap"><form class="composer" id="chatForm"><div class="attachment-preview" id="attachmentPreview" hidden><span class="attachment-preview-icon" id="attachmentPreviewIcon"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#file"></use></svg></span><span class="attachment-preview-copy"><strong id="attachmentName">Arquivo selecionado</strong><small id="attachmentMeta">Pronto para enviar</small></span><button type="button" class="attachment-remove" id="removeAttachment" aria-label="Remover anexo"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#x"></use></svg></button></div><textarea id="prompt" rows="1" placeholder="Envie uma mensagem..." aria-label="Digite sua mensagem"></textarea><div class="composer-tools"><div class="tool-left"><button class="tool-btn" type="button" id="attachBtn" aria-label="Anexar imagem, PDF, áudio ou vídeo" title="Anexar arquivo"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#paperclip"></use></svg></button><input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf,audio/wav,audio/mpeg,audio/mp3,audio/aac,audio/ogg,audio/flac,audio/aiff,video/mp4,video/mpeg,video/mov,video/avi,video/x-flv,video/mpg,video/webm,video/wmv,video/3gpp" hidden><span class="attachment-guidance">Imagens · PDF · Áudio · Vídeo (até 4 MB)</span></div><div class="tool-right"><button class="send-btn" id="sendBtn" type="submit" aria-label="Enviar mensagem" disabled><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#arrow-up"></use></svg></button></div></div></form><p class="hint">Gemini 4 Hydrogen · Arquivos enviados diretamente para análise multimodal.</p></div>
   </main>
 </div>
 <div class="toast" id="toast" role="status"></div>
