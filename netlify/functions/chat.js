@@ -24,12 +24,10 @@ function response(statusCode, payload) {
 
 const MAX_INLINE_FILE_BYTES = 4 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set([
-  "image/jpeg", "image/png", "image/webp", "image/gif",
+  "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif",
   "application/pdf",
-  "audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp3",
-  "audio/aac", "audio/ogg", "audio/flac", "audio/aiff",
-  "video/mp4", "video/mpeg", "video/quicktime", "video/webm",
-  "video/x-msvideo", "video/3gpp"
+  "audio/wav", "audio/x-wav", "audio/mp3", "audio/aiff", "audio/aac", "audio/ogg", "audio/flac",
+  "video/mp4", "video/mpeg", "video/mov", "video/avi", "video/x-flv", "video/mpg", "video/webm", "video/wmv", "video/3gpp"
 ]);
 
 function validateMessages(messages) {
