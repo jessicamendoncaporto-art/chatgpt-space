@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "check": "node --check server.js && node --check public/app.js"
+    "check": "node --check server.js && node --check public/app.js && node --check netlify/functions/chat.js && node --check netlify/functions/health.js"
   },
   "engines": {
     "node": ">=20"
