@@ -8,7 +8,8 @@ const rateLimit = require("express-rate-limit");
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const MODEL_ID = process.env.GEMINI_MODEL || "gemini-4-hydrogen";
-const API_KEY = process.env.GEMINI_API_KEY;
+const API_KEY = (process.env.GEMINI_API_KEY || "").trim();
+const API_CONFIGURED = Boolean(API_KEY) && !API_KEY.toLowerCase().includes("cole_sua_chave_aqui");
 const PUBLIC_DIR = path.join(__dirname, "public");
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
@@ -24,7 +25,21 @@ app.disable("x-powered-by");
 if (process.env.TRUST_PROXY === "1") app.set("trust proxy", 1);
 
 app.use(helmet({
-  contentSecurityPolicy: false,
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      baseUri: ["'self'"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com"],
+      formAction: ["'self'"],
+      frameAncestors: ["'none'"],
+      imgSrc: ["'self'", "data:"],
+      objectSrc: ["'none'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "https://fonts.googleapis.com", "'unsafe-inline'"],
+      connectSrc: ["'self'"],
+      upgradeInsecureRequests: null
+    }
+  },
   crossOriginEmbedderPolicy: false
 }));
 
@@ -80,12 +95,12 @@ app.get("/api/health", (_req, res) => {
     status: "ok",
     runtime: "node",
     model: MODEL_ID,
-    apiConfigured: Boolean(API_KEY && API_KEY.trim())
+    apiConfigured: API_CONFIGURED
   });
 });
 
 app.post("/api/chat", chatLimiter, async (req, res) => {
-  if (!API_KEY || !API_KEY.trim()) {
+  if (!API_CONFIGURED) {
     return res.status(503).json({
       error: "A API ainda não foi configurada. Defina GEMINI_API_KEY no arquivo .env ou nas variáveis do servidor."
     });
